@@ -1,0 +1,6 @@
+[submodule "vendor/labeler"]
+	path = vendor/labeler
+	url = https://github.com/isctylr/labeler.git
+[submodule "vendor/ptouch-rs"]
+	path = vendor/ptouch-rs
+	url = https://github.com/isctylr/ptouch-rs.git

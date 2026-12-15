@@ -1,0 +1,29 @@
+[package]
+name = "ptouch-mac"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "macOS server daemon hosting Labeler Web UI, PT-2430PC tape state, and an approval-gated MCP server over ptouch-rs CLI"
+
+[dependencies]
+anyhow = "1"
+axum = "0.8"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4", features = ["derive", "env"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+qrcode = { version = "0.14", default-features = false }
+rmcp = { version = "3.14", features = ["server", "macros", "base64", "chrono", "transport-streamable-http-server"] }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["fs", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+http-body-util = "0.1"
+tempfile = "3"

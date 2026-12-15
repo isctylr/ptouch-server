@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.ptouch-mac.server</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>__INSTALL_DIR__/ptouch-mac</string>
+    <string>--bind</string>
+    <string>__BIND__</string>
+    <string>--ptouch-bin</string>
+    <string>__PTOUCH_BIN__</string>
+    <string>--data-dir</string>
+    <string>__DATA_DIR__</string>
+    <string>--web-dir</string>
+    <string>__INSTALL_DIR__/web</string>
+    <string>--addon-dir</string>
+    <string>__INSTALL_DIR__/addon</string>
+    <string>--fonts-dir</string>
+    <string>__INSTALL_DIR__/fonts</string>
+  </array>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>RUST_LOG</key>
+    <string>info</string>
+  </dict>
+
+  <key>WorkingDirectory</key>
+  <string>__INSTALL_DIR__</string>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>__LOG_DIR__/ptouch-mac.out.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>__LOG_DIR__/ptouch-mac.err.log</string>
+</dict>
+</plist>
