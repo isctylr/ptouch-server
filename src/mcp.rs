@@ -419,7 +419,7 @@ impl PtouchMcpServer {
                     "length_mm": j.length_mm,
                     "copies": j.copies,
                     "created_at": j.created_at,
-                    "preview_url": format!("{base_url}/api/ptouch-mac/jobs/{}/preview.png", j.id),
+                    "preview_url": format!("{base_url}/api/ptouch-server/jobs/{}/preview.png", j.id),
                 })
             })
             .collect();

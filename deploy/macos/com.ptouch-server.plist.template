@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.ptouch-mac.server</string>
+  <string>com.ptouch-server</string>
 
   <key>ProgramArguments</key>
   <array>
-    <string>__INSTALL_DIR__/ptouch-mac</string>
+    <string>__INSTALL_DIR__/ptouch-server</string>
     <string>--bind</string>
     <string>__BIND__</string>
     <string>--ptouch-bin</string>
@@ -40,9 +40,9 @@
   <true/>
 
   <key>StandardOutPath</key>
-  <string>__LOG_DIR__/ptouch-mac.out.log</string>
+  <string>__LOG_DIR__/ptouch-server.out.log</string>
 
   <key>StandardErrorPath</key>
-  <string>__LOG_DIR__/ptouch-mac.err.log</string>
+  <string>__LOG_DIR__/ptouch-server.err.log</string>
 </dict>
 </plist>

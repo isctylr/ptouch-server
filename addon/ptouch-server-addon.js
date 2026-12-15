@@ -1,5 +1,5 @@
 (() => {
-  const TOKEN_KEY = 'ptouch_mac_api_token';
+  const TOKEN_KEY = 'ptouch_server_api_token';
   const CSS_PX_PER_MM = 96 / 25.4;
   const ZOOM_STEPS = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0, 6.0];
 
@@ -38,7 +38,7 @@
   const origFetch = window.fetch.bind(window);
   window.fetch = async (input, init = {}) => {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
-    const isBackend = url.startsWith('api.php') || url.includes('/api.php') || url.startsWith('/api/ptouch-mac');
+    const isBackend = url.startsWith('api.php') || url.includes('/api.php') || url.startsWith('/api/ptouch-server');
     const token = sessionStorage.getItem(TOKEN_KEY) || '';
     const nextInit = { ...init };
     if (isBackend && token) {
@@ -50,7 +50,7 @@
     }
     const res = await origFetch(input, nextInit);
     if (isBackend && res.status === 401) {
-      window.dispatchEvent(new CustomEvent('ptouch-mac:auth-required'));
+      window.dispatchEvent(new CustomEvent('ptouch-server:auth-required'));
     }
     return res;
   };
@@ -92,10 +92,10 @@
 
   function buildUi() {
     const main = document.querySelector('main');
-    if (!main || document.getElementById('ptouch-mac-bar')) return;
+    if (!main || document.getElementById('ptouch-server-bar')) return;
 
     const bar = document.createElement('section');
-    bar.id = 'ptouch-mac-bar';
+    bar.id = 'ptouch-server-bar';
     bar.className = 'pm-bar';
     bar.setAttribute('aria-label', 'PT-2430PC Tape & Agent Queue');
     bar.innerHTML = `
@@ -201,7 +201,7 @@
     document.getElementById('pm-save-preset').addEventListener('click', () => saveLoadedTape(true));
 
     document.getElementById('pm-require-approval').addEventListener('change', async (e) => {
-      const res = await api('/api/ptouch-mac/settings', {
+      const res = await api('/api/ptouch-server/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ require_web_approval: e.target.checked }),
@@ -220,7 +220,7 @@
       } catch {}
     });
 
-    window.addEventListener('ptouch-mac:auth-required', () => {
+    window.addEventListener('ptouch-server:auth-required', () => {
       state.authNeeded = true;
       const btn = document.getElementById('pm-open-token');
       if (btn) btn.hidden = false;
@@ -229,7 +229,7 @@
 
   function promptToken() {
     const cur = sessionStorage.getItem(TOKEN_KEY) || '';
-    const next = window.prompt('Enter ptouch-mac API Bearer token:', cur);
+    const next = window.prompt('Enter ptouch-server API Bearer token:', cur);
     if (next !== null) {
       if (next.trim()) sessionStorage.setItem(TOKEN_KEY, next.trim());
       else sessionStorage.removeItem(TOKEN_KEY);
@@ -357,7 +357,7 @@
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
         const id = btn.dataset.delPreset;
-        const res = await api(`/api/ptouch-mac/presets/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        const res = await api(`/api/ptouch-server/presets/${encodeURIComponent(id)}`, { method: 'DELETE' });
         if (res.ok) {
           state.presets = res.data.presets || [];
           renderPresets();
@@ -383,7 +383,7 @@
           <span class="pm-status-tag ${esc(j.status)}">${esc(j.status)}</span>
         </div>
         <div class="pm-job-preview">
-          <img data-job-preview="${esc(j.id)}" src="/api/ptouch-mac/jobs/${encodeURIComponent(j.id)}/preview.png?t=${encodeURIComponent(j.created_at)}" alt="Preview for ${esc(j.id)}">
+          <img data-job-preview="${esc(j.id)}" src="/api/ptouch-server/jobs/${encodeURIComponent(j.id)}/preview.png?t=${encodeURIComponent(j.created_at)}" alt="Preview for ${esc(j.id)}">
         </div>
         <div class="pm-job-meta">
           <span style="color:var(--muted);font-size:12px">ID: <code>${esc(j.id)}</code> · ${esc(new Date(j.created_at).toLocaleString())}</span>
@@ -401,7 +401,7 @@
       btn.addEventListener('click', async () => {
         btn.disabled = true;
         btn.textContent = 'Printing…';
-        const res = await api(`/api/ptouch-mac/jobs/${encodeURIComponent(btn.dataset.approve)}/approve`, { method: 'POST' });
+        const res = await api(`/api/ptouch-server/jobs/${encodeURIComponent(btn.dataset.approve)}/approve`, { method: 'POST' });
         await refreshJobs();
         if (!res.ok) {
           alert(res.data.error || 'Printing failed');
@@ -414,7 +414,7 @@
     box.querySelectorAll('[data-reject]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         btn.disabled = true;
-        await api(`/api/ptouch-mac/jobs/${encodeURIComponent(btn.dataset.reject)}/reject`, { method: 'POST' });
+        await api(`/api/ptouch-server/jobs/${encodeURIComponent(btn.dataset.reject)}/reject`, { method: 'POST' });
         await refreshJobs();
       });
     });
@@ -455,7 +455,7 @@
   }
 
   async function applyTapePayload(payload) {
-    const res = await api('/api/ptouch-mac/tape', {
+    const res = await api('/api/ptouch-server/tape', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -476,7 +476,7 @@
   }
 
   async function refreshTape() {
-    const res = await api('/api/ptouch-mac/tape');
+    const res = await api('/api/ptouch-server/tape');
     if (!res.ok) return;
     state.tape = res.data.tape;
     state.hardware = res.data.hardware;
@@ -491,7 +491,7 @@
   }
 
   async function refreshJobs() {
-    const res = await api('/api/ptouch-mac/jobs');
+    const res = await api('/api/ptouch-server/jobs');
     if (!res.ok) return;
     state.jobs = res.data.jobs || [];
     if (typeof res.data.require_web_approval === 'boolean') {

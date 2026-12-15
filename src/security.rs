@@ -22,7 +22,7 @@ pub async fn security_middleware(
     let query = req.uri().query().unwrap_or("");
 
     let is_mcp = path == "/mcp" || path.starts_with("/mcp/");
-    let is_api = path == "/api.php" || path.starts_with("/api/ptouch-mac");
+    let is_api = path == "/api.php" || path.starts_with("/api/ptouch-server");
 
     if !is_mcp && !is_api {
         return next.run(req).await;

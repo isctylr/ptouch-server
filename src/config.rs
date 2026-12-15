@@ -4,16 +4,16 @@ use std::path::PathBuf;
 
 #[derive(Parser, Debug, Clone)]
 #[command(
-    name = "ptouch-mac",
+    name = "ptouch-server",
     version,
-    about = "macOS label server for Brother PT-2430PC with Labeler Web UI and MCP server"
+    about = "Cross-platform label server for Brother P-touch printers with Labeler Web UI and MCP server"
 )]
 pub struct Config {
     /// Address and port to bind the HTTP/MCP server
     #[arg(long, env = "PTOUCH_BIND", default_value = "[::]:8631")]
     pub bind: SocketAddr,
 
-    /// Optional public base URL used in MCP approval links (e.g. http://mac-server.local:8080)
+    /// Optional public base URL used in MCP approval links (e.g. http://label-server.local:8631)
     #[arg(long, env = "PTOUCH_PUBLIC_URL")]
     pub public_url: Option<String>,
 
@@ -33,7 +33,7 @@ pub struct Config {
     #[arg(long, env = "PTOUCH_WEB_DIR")]
     pub web_dir: Option<PathBuf>,
 
-    /// Directory containing ptouch-mac Web UI addon files (ptouch-mac-addon.{js,css})
+    /// Directory containing ptouch-server Web UI addon files (ptouch-server-addon.{js,css})
     #[arg(long, env = "PTOUCH_ADDON_DIR")]
     pub addon_dir: Option<PathBuf>,
 
@@ -51,13 +51,7 @@ impl Config {
         if let Some(dir) = &self.data_dir {
             return dir.clone();
         }
-        if let Some(home) = std::env::var_os("HOME") {
-            return PathBuf::from(home)
-                .join("Library")
-                .join("Application Support")
-                .join("ptouch-mac");
-        }
-        PathBuf::from("./data")
+        default_os_data_dir()
     }
 
     pub fn resolved_web_dir(&self) -> PathBuf {
@@ -118,5 +112,58 @@ impl Config {
             }
         }
         PathBuf::from(candidates[0])
+    }
+}
+
+fn default_os_data_dir() -> PathBuf {
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(home) = std::env::var_os("HOME").filter(|v| !v.is_empty()) {
+            return PathBuf::from(home)
+                .join("Library")
+                .join("Application Support")
+                .join("ptouch-server");
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(base) = std::env::var_os("APPDATA")
+            .filter(|v| !v.is_empty())
+            .or_else(|| std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()))
+        {
+            return PathBuf::from(base).join("ptouch-server");
+        }
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        if let Some(xdg) = std::env::var_os("XDG_DATA_HOME").filter(|v| !v.is_empty()) {
+            return PathBuf::from(xdg).join("ptouch-server");
+        }
+        if let Some(home) = std::env::var_os("HOME").filter(|v| !v.is_empty()) {
+            return PathBuf::from(home)
+                .join(".local")
+                .join("share")
+                .join("ptouch-server");
+        }
+    }
+    PathBuf::from("./data")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolved_data_dir_respects_override_and_uses_os_default() {
+        let mut cfg = Config::parse_from(["ptouch-server", "--data-dir", "/tmp/custom-ptouch"]);
+        assert_eq!(cfg.resolved_data_dir(), PathBuf::from("/tmp/custom-ptouch"));
+
+        cfg.data_dir = None;
+        let resolved = cfg.resolved_data_dir();
+        assert!(
+            resolved.ends_with("ptouch-server") || resolved == PathBuf::from("./data"),
+            "unexpected default data dir: {}",
+            resolved.display()
+        );
     }
 }

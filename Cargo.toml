@@ -1,9 +1,9 @@
 [package]
-name = "ptouch-mac"
+name = "ptouch-server"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-description = "macOS server daemon hosting Labeler Web UI, PT-2430PC tape state, and an approval-gated MCP server over ptouch-rs CLI"
+description = "Cross-platform server daemon for Brother P-touch label printers hosting Labeler Web UI, remembered tape profiles, and an approval-gated MCP server"
 
 [dependencies]
 anyhow = "1"

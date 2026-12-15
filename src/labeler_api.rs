@@ -454,7 +454,7 @@ fn serve_font(dir: &PathBuf, file_name: &str) -> Response {
         .into_response()
 }
 
-// ---------- ptouch-mac Addon API (/api/ptouch-mac/*) ----------
+// ---------- ptouch-server Addon API (/api/ptouch-server/*) ----------
 
 pub async fn get_tape(State(app): State<AppState>) -> impl IntoResponse {
     let st = app.store.read().await;

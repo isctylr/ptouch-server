@@ -52,18 +52,18 @@ pub fn build_router(app_state: AppState) -> Router {
         .route("/", get(serve_index))
         .route("/index.html", get(serve_index))
         .route("/sw.js", get(serve_sw))
-        .route("/ptouch-mac-addon.js", get(serve_addon_js))
-        .route("/ptouch-mac-addon.css", get(serve_addon_css))
+        .route("/ptouch-server-addon.js", get(serve_addon_js))
+        .route("/ptouch-server-addon.css", get(serve_addon_css))
         .route("/health", get(health_route))
         .route("/api.php", get(api_php_handler).post(api_php_handler))
-        .route("/api/ptouch-mac/tape", get(get_tape).put(put_tape))
-        .route("/api/ptouch-mac/presets", post(post_preset))
-        .route("/api/ptouch-mac/presets/{id}", delete(delete_preset))
-        .route("/api/ptouch-mac/jobs", get(list_jobs))
-        .route("/api/ptouch-mac/jobs/{id}/preview.png", get(get_job_preview))
-        .route("/api/ptouch-mac/jobs/{id}/approve", post(approve_job))
-        .route("/api/ptouch-mac/jobs/{id}/reject", post(reject_job))
-        .route("/api/ptouch-mac/settings", get(get_settings).put(put_settings))
+        .route("/api/ptouch-server/tape", get(get_tape).put(put_tape))
+        .route("/api/ptouch-server/presets", post(post_preset))
+        .route("/api/ptouch-server/presets/{id}", delete(delete_preset))
+        .route("/api/ptouch-server/jobs", get(list_jobs))
+        .route("/api/ptouch-server/jobs/{id}/preview.png", get(get_job_preview))
+        .route("/api/ptouch-server/jobs/{id}/approve", post(approve_job))
+        .route("/api/ptouch-server/jobs/{id}/reject", post(reject_job))
+        .route("/api/ptouch-server/settings", get(get_settings).put(put_settings))
         .nest_service("/mcp", mcp_service)
         .fallback_service(static_files)
         .layer(middleware::from_fn_with_state(sec_cfg, security_middleware))
@@ -79,8 +79,8 @@ async fn serve_index(State(app): State<AppState>) -> Response {
         )
             .into_response();
     };
-    if !html.contains("ptouch-mac-addon.js") {
-        let injection = "<link rel=\"stylesheet\" href=\"ptouch-mac-addon.css\">\n  <script src=\"ptouch-mac-addon.js\"></script>\n  ";
+    if !html.contains("ptouch-server-addon.js") {
+        let injection = "<link rel=\"stylesheet\" href=\"ptouch-server-addon.css\">\n  <script src=\"ptouch-server-addon.js\"></script>\n  ";
         let marker = "<script type=\"module\" src=\"js/main.js\"></script>";
         if let Some(idx) = html.find(marker) {
             html.insert_str(idx, injection);
@@ -130,11 +130,11 @@ async fn serve_sw(State(app): State<AppState>) -> Response {
 }
 
 async fn serve_addon_js(State(app): State<AppState>) -> Response {
-    serve_addon_file(&app, "ptouch-mac-addon.js", "application/javascript; charset=utf-8")
+    serve_addon_file(&app, "ptouch-server-addon.js", "application/javascript; charset=utf-8")
 }
 
 async fn serve_addon_css(State(app): State<AppState>) -> Response {
-    serve_addon_file(&app, "ptouch-mac-addon.css", "text/css; charset=utf-8")
+    serve_addon_file(&app, "ptouch-server-addon.css", "text/css; charset=utf-8")
 }
 
 fn serve_addon_file(app: &AppState, name: &str, content_type: &'static str) -> Response {
@@ -176,7 +176,7 @@ async fn main() -> Result<()> {
         ptouch_bin = %cfg.ptouch_bin,
         mock = cfg.mock,
         auth_enabled = cfg.token.as_ref().map(|t| !t.is_empty()).unwrap_or(false),
-        "starting ptouch-mac server"
+        "starting ptouch-server"
     );
 
     let store = StateStore::load_or_init(data_dir)?;
@@ -287,13 +287,13 @@ mod tests {
             res.into_body().collect().await.unwrap().to_bytes().to_vec(),
         )
         .unwrap();
-        assert!(html.contains("ptouch-mac-addon.js"));
-        assert!(html.contains("ptouch-mac-addon.css"));
+        assert!(html.contains("ptouch-server-addon.js"));
+        assert!(html.contains("ptouch-server-addon.css"));
 
         let res = app
             .clone()
             .oneshot(
-                Request::get("/ptouch-mac-addon.js")
+                Request::get("/ptouch-server-addon.js")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -351,11 +351,11 @@ mod tests {
         assert_eq!(status_json["printer"]["tape_color"]["name"], "White");
         assert_eq!(status_json["printer"]["text_color"]["name"], "Black");
 
-        // Update remembered tape via /api/ptouch-mac/tape
+        // Update remembered tape via /api/ptouch-server/tape
         let res = app
             .clone()
             .oneshot(
-                Request::put("/api/ptouch-mac/tape")
+                Request::put("/api/ptouch-server/tape")
                     .header(header::CONTENT_TYPE, "application/json")
                     .body(Body::from(
                         json!({
@@ -391,7 +391,7 @@ mod tests {
         let res = app
             .clone()
             .oneshot(
-                Request::post("/api/ptouch-mac/presets")
+                Request::post("/api/ptouch-server/presets")
                     .header(header::CONTENT_TYPE, "application/json")
                     .body(Body::from(
                         json!({
@@ -413,7 +413,7 @@ mod tests {
         let res = app
             .clone()
             .oneshot(
-                Request::delete(format!("/api/ptouch-mac/presets/{preset_id}"))
+                Request::delete(format!("/api/ptouch-server/presets/{preset_id}"))
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -457,7 +457,7 @@ mod tests {
         let res = app
             .clone()
             .oneshot(
-                Request::put("/api/ptouch-mac/settings")
+                Request::put("/api/ptouch-server/settings")
                     .header(header::HOST, "127.0.0.1:8080")
                     .header(header::ORIGIN, "https://evil.example")
                     .header(header::CONTENT_TYPE, "application/json")
@@ -474,7 +474,7 @@ mod tests {
         let res = auth_app
             .clone()
             .oneshot(
-                Request::get("/api/ptouch-mac/tape")
+                Request::get("/api/ptouch-server/tape")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -485,7 +485,7 @@ mod tests {
         let res = auth_app
             .clone()
             .oneshot(
-                Request::get("/api/ptouch-mac/tape")
+                Request::get("/api/ptouch-server/tape")
                     .header(header::AUTHORIZATION, "Bearer secret-token")
                     .body(Body::empty())
                     .unwrap(),
@@ -642,7 +642,7 @@ mod tests {
         let img_res = app
             .clone()
             .oneshot(
-                Request::get(format!("/api/ptouch-mac/jobs/{job_id}/preview.png"))
+                Request::get(format!("/api/ptouch-server/jobs/{job_id}/preview.png"))
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -654,7 +654,7 @@ mod tests {
         let set_res = app
             .clone()
             .oneshot(
-                Request::put("/api/ptouch-mac/settings")
+                Request::put("/api/ptouch-server/settings")
                     .header(header::CONTENT_TYPE, "application/json")
                     .body(Body::from(json!({ "require_web_approval": true }).to_string()))
                     .unwrap(),
@@ -684,7 +684,7 @@ mod tests {
         let _ = app
             .clone()
             .oneshot(
-                Request::put("/api/ptouch-mac/settings")
+                Request::put("/api/ptouch-server/settings")
                     .header(header::CONTENT_TYPE, "application/json")
                     .body(Body::from(json!({ "require_web_approval": false }).to_string()))
                     .unwrap(),
@@ -737,7 +737,7 @@ mod tests {
         let approve_res = app
             .clone()
             .oneshot(
-                Request::post(format!("/api/ptouch-mac/jobs/{job2_id}/approve"))
+                Request::post(format!("/api/ptouch-server/jobs/{job2_id}/approve"))
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -774,7 +774,7 @@ mod tests {
         let reject_res = app
             .clone()
             .oneshot(
-                Request::post(format!("/api/ptouch-mac/jobs/{job3_id}/reject"))
+                Request::post(format!("/api/ptouch-server/jobs/{job3_id}/reject"))
                     .body(Body::empty())
                     .unwrap(),
             )

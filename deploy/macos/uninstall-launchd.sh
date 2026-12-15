@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PLIST_PATH="$HOME/Library/LaunchAgents/com.ptouch-mac.server.plist"
+PLIST_PATH="$HOME/Library/LaunchAgents/com.ptouch-server.plist"
 UID_NUM="$(id -u)"
 
 if [ -f "$PLIST_PATH" ]; then
